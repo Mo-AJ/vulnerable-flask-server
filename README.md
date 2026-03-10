@@ -1,73 +1,78 @@
-# SQL Injection Demo — Flask Server
+# Smart Door Lock — SQL Injection Demo
 
-Two versions of the same Flask app to demonstrate SQL injection: one vulnerable, one safe.
+An IoT smart door lock server with two versions: one vulnerable to SQL injection, one safe. Demonstrates how an attacker can bypass login and unlock a door without knowing any credentials.
 
-**FOR EDUCATIONAL USE ONLY — DO NOT DEPLOY TO PRODUCTION OR PUBLIC NETWORKS.**
+**FOR EDUCATIONAL USE ONLY.**
 
 ## Setup
 
 ```bash
-# 1. Install Python 3 (if not already installed)
-# macOS: brew install python3
-# Ubuntu: sudo apt install python3 python3-pip python3-venv
+git clone https://github.com/Mo-AJ/vulnerable-flask-server.git
+cd vulnerable-flask-server
 
-# 2. Create a virtual environment
 python3 -m venv venv
 source venv/bin/activate
-
-# 3. Install dependencies
 pip install -r requirements.txt
 ```
 
 ## Running
 
-**Vulnerable version** (uses string formatting — injectable):
+Only run one at a time (both use port 9847).
+
+**Vulnerable version:**
 ```bash
 python app.py
 ```
 
-**Safe version** (uses parameterized queries — not injectable):
+**Safe version:**
 ```bash
 python app_safe.py
 ```
 
-Both start on `http://0.0.0.0:5000` so only run one at a time.
+Server runs on `http://0.0.0.0:9847` — accessible from any device on the same network.
 
-## Usage
+## Users
 
-- Index page: `http://<server-ip>:5000/`
-- Search users: `http://<server-ip>:5000/search?name=alice`
+| Username | Password   |
+|----------|------------|
+| Huda     | huda123    |
+| Zainab   | zainab123  |
+| AJ       | aj123      |
 
-## Seeded Data
+## Testing with curl
 
-Both versions seed the same data:
+### Vulnerable server (`python app.py`)
 
-| id | name    | email              | password    |
-|----|---------|--------------------|-------------|
-| 1  | alice   | alice@example.com  | password123 |
-| 2  | bob     | bob@example.com    | hunter2     |
-| 3  | charlie | charlie@example.com| qwerty      |
-| 4  | diana   | diana@example.com  | letmein     |
-| 5  | eve     | eve@example.com    | trustno1    |
-
-## Demo: SQL Injection Attack
-
-Try this on both versions to see the difference:
-
-**Dump all users:**
-```
-/search?name=' OR '1'='1
+**Legit login — door unlocks:**
+```bash
+curl -X POST http://localhost:9847 -d "username=AJ&password=aj123"
 ```
 
-**Drop the table:**
-```
-/search?name='; DROP TABLE users; --
+**SQL injection — door unlocks without real credentials:**
+```bash
+curl -X POST http://localhost:9847 -d "username=' OR '1'='1' --&password=whatever"
 ```
 
-- On `app.py` (vulnerable) — these attacks work
-- On `app_safe.py` (safe) — these return empty results, no damage
+### Safe server (`python app_safe.py`)
 
-## Finding Your Server IP
+**Legit login — door unlocks:**
+```bash
+curl -X POST http://localhost:9847 -d "username=AJ&password=aj123"
+```
+
+**SQL injection — blocked, door stays locked:**
+```bash
+curl -X POST http://localhost:9847 -d "username=' OR '1'='1' --&password=whatever"
+```
+
+### From another device
+
+Replace `localhost` with the server's IP:
+```bash
+curl -X POST http://<server-ip>:9847 -d "username=' OR '1'='1' --&password=whatever"
+```
+
+## Find Your Server IP
 
 ```bash
 # macOS
@@ -76,5 +81,3 @@ ipconfig getifaddr en0
 # Linux
 hostname -I
 ```
-
-Then the other device can reach the server at that IP on port 5000.
